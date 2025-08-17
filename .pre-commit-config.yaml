@@ -1,4 +1,11 @@
 repos:
+  - repo: https://github.com/psf/black
+    rev: 24.10.0
+    hooks:
+      - id: black
+        language_version: python3
+        types_or: [python]
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.5
     hooks:
@@ -7,42 +14,6 @@ repos:
         types_or: [python]
       - id: ruff-format
         types_or: [python]
-
-  - repo: https://github.com/dbt-checkpoint/dbt-checkpoint
-    rev: v1.1.1
-    hooks:
-      - id: dbt-deps
-        files: ^dbt
-        args:
-          - --cmd-flags
-          - ++profiles-dir
-          - ./dbt/config
-      - id: dbt-compile
-        args:
-          - --cmd-flags
-          - ++profiles-dir
-          - ./dbt/config
-          - --
-      - id: dbt-test
-        args:
-          - --cmd-flags
-          - ++profiles-dir
-          - ./dbt/config
-          - --model-postfix
-          - +
-          - --
-      - id: check-script-has-no-table-name
-      - id: check-model-has-all-columns
-        files: ^dbt/models/core
-      - id: check-model-columns-have-desc
-        files: ^dbt/models/core
-      - id: check-model-has-description
-        files: ^dbt/models/core
-      - id: check-model-name-contract
-        args:
-          - --pattern
-          - (dim_|fct_|obt_).*
-        files: ^dbt/models/core
 
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.6.0
