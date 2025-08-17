@@ -84,22 +84,22 @@ jobs:
           version: "latest"
 
       - name: Install dependencies
-        run: uv sync
-
-      - name: Check code formatting with Black
-        run: |
-          echo "🎨 Checking code formatting with black..."
-          uv run black --check .
-
-      - name: Check import sorting with isort
-        run: |
-          echo "📦 Checking import sorting with isort..."
-          uv run isort --check-only .
+        run: uv sync --group test
 
       - name: Lint with Ruff
         run: |
           echo "🔍 Linting with ruff..."
-          uv run ruff check .
+          uv run --group test ruff check .
+
+      - name: Check code formatting with Ruff
+        run: |
+          echo "🎨 Checking code formatting with ruff..."
+          uv run --group test ruff format --check .
+
+      - name: Run tests with pytest
+        run: |
+          echo "🧪 Running tests with pytest..."
+          uv run --group test pytest
 
   # Check that image can be built without pushing on success
   build:
@@ -113,7 +113,7 @@ jobs:
       - name: Build the docker image
         uses: docker/build-push-action@v6
         with:
-          context: backend
+          context: .
           file: Dockerfile
           tags: test_build
           push: false

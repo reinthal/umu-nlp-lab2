@@ -10,6 +10,7 @@ on:
 env:
   DOCKER_IMAGE: "datadrivet-template" # change this to reflect the project name
   DOCKERFILE: "./Dockerfile"
+  SOURCE_PATH: "."
 
 jobs:
   # Check if product critical files have been modified
@@ -32,7 +33,7 @@ jobs:
           list-files: shell
           filters: |
             source:
-              - './src/app/**/*.py'
+              - './src/**/*.py'
               - './Dockerfile'
 
   bump_version:
