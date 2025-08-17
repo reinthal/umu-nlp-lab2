@@ -29,7 +29,7 @@
   '';
   
   scripts.run.exec = ''
-    exec-from-repo-root uv run src/main.py
+    exec-from-repo-root uv run fastapi dev src/main.py --host 0.0.0.0 --port 8000 --reload
   '';
   scripts.setup-age-key.exec = ''
     echo -e "\033[33mSetting up age key for sops...\033[0m"
