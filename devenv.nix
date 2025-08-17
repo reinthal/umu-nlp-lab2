@@ -15,9 +15,9 @@
   };
   scripts.exec-from-repo-root.exec = ''
     repo_root=$(git rev-parse --show-toplevel)
-    pushd $repo_root
+    pushd $repo_root 1>/dev/null
     eval $@
-    popd
+    popd 1>/dev/null
   '';
   
   scripts.updatekeys.exec = ''
