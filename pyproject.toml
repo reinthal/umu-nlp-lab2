@@ -24,6 +24,11 @@ test = [
     "pytest-cov>=4.1.0",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v --tb=short"
+
 [tool.commitizen]
 name = "cz_conventional_commits"
 tag_format = "v$version"
