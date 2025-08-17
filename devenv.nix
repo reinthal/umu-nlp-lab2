@@ -23,7 +23,14 @@
   scripts.updatekeys.exec = ''
     exec-from-repo-root sops updatekeys secrets.env
   '';
+
+  scripts.editsecrets.exec = ''
+    exec-from-repo-root sops secrets.env
+  '';
   
+  scripts.run.exec = ''
+    exec-from-repo-root uv run src/main.py
+  '';
   scripts.setup-age-key.exec = ''
     echo -e "\033[33mSetting up age key for sops...\033[0m"
     mkdir -p ~/.config/sops/age/
@@ -51,6 +58,7 @@
     echo "  \__,_|\__,_|\__\__,_|\__,_|_|  |_| \_/ \___|\__|"
     echo -e "\033[0m"
   '';
+
   scripts.menu.exec = ''
     banner
     echo -e '\033[32mtype `\033[31mmenu\033[32m` print this menu.\033[0m'
@@ -58,6 +66,11 @@
     echo -e '\033[32mRepo Scripts                \033[0m'
     echo -e '\033[32m-----------                \033[0m'
     echo -e '\033[32mtype `\033[31mrun\033[32m` add your repo`s scripts here.\033[0m'
+    echo ""
+    echo -e '\033[32mUtility\033[0m'
+    echo -e '\033[32m----\033[0m'
+    echo -e '\033[32mtype `\033[31mcz\033[32m` Commitizen - format commits and create changelogs\033[0m'
+    echo -e '\033[32mtype `\033[31meditsecrets\033[32m` opens the secrets.env using sops.\033[0m'
     echo ""
     echo -e '\033[32mMisc\033[0m'
     echo -e '\033[32m----\033[0m'
