@@ -1,3 +1,10 @@
+## v0.2.1 (2025-08-18)
+
+### Fix
+
+- add smol chengez
+- fix api change
+
 ## v0.2.0 (2025-08-17)
 
 ### Feat
