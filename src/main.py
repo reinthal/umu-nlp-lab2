@@ -10,7 +10,7 @@ from utils.my_math import some_function
 # Create FastAPI app instance
 app = FastAPI(
     title="Datadrivet Template API",
-    description="A simple FastAPI application exposing utility functions",
+    description="A simple FastAPI application exposing utility functions!",
     version="0.1.0",
 )
 
