@@ -59,7 +59,7 @@ jobs:
           github_token: "${{ secrets.GITHUB_TOKEN }}"
           working_directory: .
           changelog_increment_filename: body.md
-          tag_prefix: v
+          tag_format: "v$version"
       - name: Seriously Print New version
         run: echo "Backend version Uplifted! ${{ steps.cz.outputs.version }}"
       - name: Release
