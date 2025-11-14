@@ -9,7 +9,7 @@ from utils.my_math import some_function
 
 # Create FastAPI app instance
 app = FastAPI(
-    title="Datadrivet Template API",
+    title="Template API",
     description="A simple FastAPI application exposing utility functions!",
     version="0.1.0",
 )
@@ -43,13 +43,13 @@ class EnvVarResponse(BaseModel):
 @app.get("/")
 async def hello_world():
     """Hello World endpoint"""
-    return {"message": "Hello from datadrivet-template FastAPI!"}
+    return {"message": "Hello from template FastAPI!"}
 
 
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "healthy", "service": "datadrivet-template"}
+    return {"status": "healthy", "service": "template"}
 
 
 @app.post("/math", response_model=MathResponse)
@@ -115,7 +115,7 @@ async def demo_all_functions():
 
 # Main function for backwards compatibility
 def main():
-    print("Hello from datadrivet-template!")
+    print("Hello from template!")
     print(f"Do math: {some_function(1)}")
     your_ip = get_ip()
     print(f"Your IP is: {your_ip}")
