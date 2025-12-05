@@ -388,34 +388,44 @@ def main() -> None:
     print("Serializing datasets to ./data directory...")
     print("=" * 80)
     datasets = {
+        "vectorized_datasets": {
+            "X_train_count_clean_stop": (X_train_count_clean_stop, y_train),
+            "X_test_count_clean_stop": (X_test_count_clean_stop, y_test),
+            "X_train_tfidf_clean_stop": (X_train_tfidf_clean_stop, y_train),
+            "X_test_tfidf_clean_stop": (X_test_tfidf_clean_stop, y_test),
+            "X_train_count_stemming": (X_train_count_stemming, y_train),
+            "X_test_count_stemming": (X_test_count_stemming, y_test),
+            "X_train_tfidf_stemming": (X_train_tfidf_stemming, y_train),
+            "X_test_tfidf_stemming": (X_test_tfidf_stemming, y_test),
+            "X_train_count_non_letters": (X_train_count_non_letters, y_train),
+            "X_test_count_non_letters": (X_test_count_non_letters, y_test),
+            "X_train_tfidf_non_letters": (X_train_tfidf_non_letters, y_train),
+            "X_test_tfidf_non_letters": (X_test_tfidf_non_letters, y_test),
+            "X_train_count_lowercase": (X_train_count_lowercase, y_train),
+            "X_test_count_lowercase": (X_test_count_lowercase, y_test),
+            "X_train_tfidf_lowercase": (X_train_tfidf_lowercase, y_train),
+            "X_test_tfidf_lowercase": (X_test_tfidf_lowercase, y_test),
+        },
+        "vectorizers": {
+            "count_clean_stop_vectorizer": vec_count_clean_stop,
+            "tfidf_clean_stop_vectorizer": vec_tfidf_clean_stop,
+            "count_stemming_vectorizer": vec_count_stemming,
+            "tfidf_stemming_vectorizer": vec_tfidf_stemming,
+            "count_non_letters_vectorizer": vec_count_non_letters,
+            "tfidf_non_letters_vectorizer": vec_tfidf_non_letters,
+            "count_lowercase_vectorizer": vec_count_lowercase,
+            "tfidf_lowercase_vectorizer": vec_tfidf_lowercase,
+        },
         "X_train": X_train,
         "X_test": X_test,
         "y_train": y_train,
         "y_test": y_test,
-        "X_train_count_clean_stop": X_train_count_clean_stop,
-        "X_test_count_clean_stop": X_test_count_clean_stop,
-        "X_train_tfidf_clean_stop": X_train_tfidf_clean_stop,
-        "X_test_tfidf_clean_stop": X_test_tfidf_clean_stop,
-        "X_train_count_stemming": X_train_count_stemming,
-        "X_test_count_stemming": X_test_count_stemming,
-        "X_train_tfidf_stemming": X_train_tfidf_stemming,
-        "X_test_tfidf_stemming": X_test_tfidf_stemming,
-        "X_train_count_non_letters": X_train_count_non_letters,
-        "X_test_count_non_letters": X_test_count_non_letters,
-        "X_train_tfidf_non_letters": X_train_tfidf_non_letters,
-        "X_test_tfidf_non_letters": X_test_tfidf_non_letters,
-        "X_train_count_lowercase": X_train_count_lowercase,
-        "X_test_count_lowercase": X_test_count_lowercase,
-        "X_train_tfidf_lowercase": X_train_tfidf_lowercase,
-        "X_test_tfidf_lowercase": X_test_tfidf_lowercase,
     }
     # Create data directory if it doesn't exist
     data_dir = Path("./data")
     data_dir.mkdir(exist_ok=True)
-    for name, data in tqdm(datasets.items(), desc="Saving datasets"):
-        with open(data_dir / f"{name}.pkl", "wb") as f:
-            pickle.dump(data, f)
-
+    with open(data_dir / "datasets.pkl", "wb") as f:
+        pickle.dump(datasets, f)
     print(f"\nAll datasets saved to {data_dir.absolute()}")
 
 
