@@ -9,6 +9,9 @@ dependencies = [
     "pydantic",
     "requests>=2.32.4",
     "fastapi[standard]>=0.116.1",
+    "marimo>=0.18.2",
+    "scikit-learn>=1.7.2",
+    "nltk>=3.9.2",
 ]
 
 [dependency-groups]
