@@ -7,6 +7,7 @@ from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 from nltk.tokenize import word_tokenize
 from sklearn.datasets import fetch_20newsgroups
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.model_selection import train_test_split
 from tqdm import tqdm
 
@@ -17,23 +18,234 @@ stop_words = set(stopwords.words("english"))
 ps = PorterStemmer()
 
 
-def clean_and_stem(doc, include_stemming: bool = True):
+def clean_and_stem(
+    doc: str,
+    clean_stop_words: bool = True,
+    include_stemming: bool = True,
+    eliminate_non_letters: bool = True,
+    convert_to_lowercase: bool = True,
+) -> str:
+    """
+    Extended clean_and_stem function with configurable preprocessing options.
+
+    Args:
+        doc: Input document text
+        clean_stop_words: Whether to remove stop words
+        include_stemming: Whether to apply stemming
+        eliminate_non_letters: Whether to remove tokens containing non-letter characters
+        convert_to_lowercase: Whether to convert all words to lowercase
+
+    Returns:
+        Preprocessed document as a string
+    """
     tokens = word_tokenize(doc)
     new_tokens = []
     for token in tokens:
-        token = token.lower()
-        if token.isalpha() and token not in stop_words:
+        # Apply lowercase conversion if enabled
+        if convert_to_lowercase:
+            token = token.lower()
+
+        # Apply filtering based on options
+        should_keep = True
+
+        # Check if token contains only letters (if enabled)
+        if eliminate_non_letters and not token.isalpha():
+            should_keep = False
+
+        # Check if token is a stop word (if enabled)
+        if clean_stop_words and token.lower() in stop_words:
+            should_keep = False
+
+        if should_keep:
+            # Apply stemming if enabled
             if include_stemming:
                 stemmed = ps.stem(token)
                 new_tokens.append(stemmed)
             else:
                 new_tokens.append(token)
+
     return " ".join(new_tokens)
 
 
+class TextVectorizer:
+    """
+    A class for preprocessing and vectorizing text data with configurable options.
+
+    This class handles both preprocessing (cleaning, stemming) and vectorization
+    (count vectors or TF-IDF) of text data in a unified interface.
+    """
+
+    def __init__(
+        self,
+        clean_stop_words: bool = True,
+        include_stemming: bool = True,
+        eliminate_non_letters: bool = True,
+        convert_to_lowercase: bool = True,
+        vectorizer_type: str = "count",
+        ngram_type: str = "unigram",
+        min_df: int = 2,
+        max_df: float = 0.95,
+    ):
+        """
+        Initialize the TextVectorizer with preprocessing and vectorization options.
+
+        Args:
+            clean_stop_words: Whether to remove stop words
+            include_stemming: Whether to apply stemming
+            eliminate_non_letters: Whether to remove tokens with non-letter characters
+            convert_to_lowercase: Whether to convert all words to lowercase
+            vectorizer_type: Type of vectorizer - "count" or "tfidf"
+            ngram_type: N-gram type - "unigram" or "bigram"
+            min_df: Minimum document frequency for vectorizer
+            max_df: Maximum document frequency for vectorizer
+        """
+        self.clean_stop_words = clean_stop_words
+        self.include_stemming = include_stemming
+        self.eliminate_non_letters = eliminate_non_letters
+        self.convert_to_lowercase = convert_to_lowercase
+        self.vectorizer_type = vectorizer_type
+        self.ngram_type = ngram_type
+        self.min_df = min_df
+        self.max_df = max_df
+
+        # Determine ngram_range based on ngram_type
+        if self.ngram_type == "bigram":
+            ngram_range = (1, 2)
+        else:  # unigram
+            ngram_range = (1, 1)
+
+        # Initialize the appropriate vectorizer
+        if self.vectorizer_type == "tfidf":
+            self.vectorizer = TfidfVectorizer(
+                min_df=min_df, max_df=max_df, ngram_range=ngram_range
+            )
+        else:  # count
+            self.vectorizer = CountVectorizer(
+                min_df=min_df, max_df=max_df, ngram_range=ngram_range
+            )
+
+        self.is_fitted = False
+
+    def preprocess_document(self, doc: str) -> str:
+        """
+        Preprocess a single document using the configured options.
+
+        Args:
+            doc: Input document text
+
+        Returns:
+            Preprocessed document
+        """
+        return clean_and_stem(
+            doc,
+            clean_stop_words=self.clean_stop_words,
+            include_stemming=self.include_stemming,
+            eliminate_non_letters=self.eliminate_non_letters,
+            convert_to_lowercase=self.convert_to_lowercase,
+        )
+
+    def preprocess_corpus(
+        self, corpus: list[str], show_progress: bool = True
+    ) -> list[str]:
+        """
+        Preprocess an entire corpus of documents.
+
+        Args:
+            corpus: List of document strings
+            show_progress: Whether to show progress bar
+
+        Returns:
+            List of preprocessed document strings
+        """
+        if show_progress:
+            return [
+                self.preprocess_document(doc)
+                for doc in tqdm(corpus, desc="Preprocessing")
+            ]
+        else:
+            return [self.preprocess_document(doc) for doc in corpus]
+
+    def fit_transform(self, X_train: list[str], show_progress: bool = True):
+        """
+        Preprocess and vectorize training data.
+
+        Args:
+            X_train: List of training document strings
+            show_progress: Whether to show progress bar
+
+        Returns:
+            Vectorized training data (sparse matrix)
+        """
+        # Preprocess the training data
+        X_train_preprocessed = self.preprocess_corpus(
+            X_train, show_progress=show_progress
+        )
+
+        # Fit and transform with the vectorizer
+        X_train_vectorized = self.vectorizer.fit_transform(X_train_preprocessed)
+        self.is_fitted = True
+
+        return X_train_vectorized
+
+    def transform(self, X_test: list[str], show_progress: bool = True):
+        """
+        Preprocess and vectorize test data using fitted vectorizer.
+
+        Args:
+            X_test: List of test document strings
+            show_progress: Whether to show progress bar
+
+        Returns:
+            Vectorized test data (sparse matrix)
+
+        Raises:
+            ValueError: If vectorizer has not been fitted yet
+        """
+        if not self.is_fitted:
+            raise ValueError(
+                "Vectorizer must be fitted before transforming test data."
+                "Call fit_transform first."
+            )
+
+        # Preprocess the test data
+        X_test_preprocessed = self.preprocess_corpus(
+            X_test, show_progress=show_progress
+        )
+
+        # Transform with the fitted vectorizer
+        X_test_vectorized = self.vectorizer.transform(X_test_preprocessed)
+
+        return X_test_vectorized
+
+    def get_feature_names(self):
+        """
+        Get feature names from the fitted vectorizer.
+
+        Returns:
+            Array of feature names
+
+        Raises:
+            ValueError: If vectorizer has not been fitted yet
+        """
+        if not self.is_fitted:
+            raise ValueError("Vectorizer must be fitted before getting feature names.")
+
+        return self.vectorizer.get_feature_names_out()
+
+    def __repr__(self) -> str:
+        return (
+            f"TextVectorizer("
+            f"clean_stop_words={self.clean_stop_words}, "
+            f"include_stemming={self.include_stemming}, "
+            f"eliminate_non_letters={self.eliminate_non_letters}, "
+            f"convert_to_lowercase={self.convert_to_lowercase}, "
+            f"vectorizer_type='{self.vectorizer_type}', "
+            f"ngram_type='{self.ngram_type}'"
+            f")"
+        )
+
+
 def main() -> None:
-    X_train_cleaned = []
-    X_test_cleaned = []
     # Load the 20 newsgroups dataset
     newsgroups = fetch_20newsgroups(
         subset="all", remove=("headers", "footers", "quotes")
@@ -44,15 +256,85 @@ def main() -> None:
         newsgroups.data, newsgroups.target, test_size=0.2, random_state=42
     )
 
-    print("Cleaning and stemming training data...")
-    for doc in tqdm(X_train, desc="Processing train"):
-        X_train_cleaned.append(clean_and_stem(doc))
+    print("=" * 80)
+    print("Testing TextVectorizer class with different configurations")
+    print("=" * 80)
 
-    print("Cleaning and stemming test data...")
-    for doc in tqdm(X_test, desc="Processing test"):
-        X_test_cleaned.append(clean_and_stem(doc))
+    # Test 1: Count vectorizer with full preprocessing (original behavior)
+    print(
+        "\n1. Count vectorizer with full preprocessing (stemming, stop words removal)"
+    )
+    vectorizer1 = TextVectorizer(
+        clean_stop_words=True,
+        include_stemming=True,
+        eliminate_non_letters=True,
+        convert_to_lowercase=True,
+        vectorizer_type="count",
+        ngram_type="unigram",
+    )
+    X_train_count = vectorizer1.fit_transform(X_train)
+    X_test_count = vectorizer1.transform(X_test)
+    print(f"Training shape: {X_train_count.shape}")
+    print(f"Test shape: {X_test_count.shape}")
 
-    # mean doc length measured as token count (words)
+    # Test 2: TF-IDF vectorizer with bigrams
+    print("\n2. TF-IDF vectorizer with bigrams")
+    vectorizer2 = TextVectorizer(
+        clean_stop_words=True,
+        include_stemming=True,
+        eliminate_non_letters=True,
+        convert_to_lowercase=True,
+        vectorizer_type="tfidf",
+        ngram_type="bigram",
+    )
+    X_train_tfidf = vectorizer2.fit_transform(X_train)
+    X_test_tfidf = vectorizer2.transform(X_test)
+    print(f"Training shape: {X_train_tfidf.shape}")
+    print(f"Test shape: {X_test_tfidf.shape}")
+
+    # Test 3: Count vectorizer without stemming
+    print("\n3. Count vectorizer without stemming")
+    vectorizer3 = TextVectorizer(
+        clean_stop_words=True,
+        include_stemming=False,
+        eliminate_non_letters=True,
+        convert_to_lowercase=True,
+        vectorizer_type="count",
+        ngram_type="unigram",
+    )
+    X_train_no_stem = vectorizer3.fit_transform(X_train)
+    X_test_no_stem = vectorizer3.transform(X_test)
+    print(f"Training shape: {X_train_no_stem.shape}")
+    print(f"Test shape: {X_test_no_stem.shape}")
+
+    # Test 4: Minimal preprocessing (no stop words removal, no stemming)
+    print("\n4. Minimal preprocessing (no stop words, no stemming)")
+    vectorizer4 = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=False,
+        eliminate_non_letters=True,
+        convert_to_lowercase=True,
+        vectorizer_type="count",
+        ngram_type="unigram",
+    )
+    X_train_minimal = vectorizer4.fit_transform(X_train)
+    X_test_minimal = vectorizer4.transform(X_test)
+    print(f"Training shape: {X_train_minimal.shape}")
+    print(f"Test shape: {X_test_minimal.shape}")
+
+    # Compute mean document lengths for the first configuration
+    print("\n" + "=" * 80)
+    print("Document length statistics (Configuration 1)")
+    print("=" * 80)
+    X_train_cleaned = [
+        vectorizer1.preprocess_document(doc)
+        for doc in tqdm(X_train, desc="Processing train for stats")
+    ]
+    X_test_cleaned = [
+        vectorizer1.preprocess_document(doc)
+        for doc in tqdm(X_test, desc="Processing test for stats")
+    ]
+
     print(
         f"Mean doc length before/after (Train) "
         f"{mean([len(doc.split()) for doc in X_train]):.2f}, "
@@ -69,7 +351,9 @@ def main() -> None:
     data_dir.mkdir(exist_ok=True)
 
     # Serialize datasets to disk
-    print("\nSerializing datasets to ./data directory...")
+    print("\n" + "=" * 80)
+    print("Serializing datasets to ./data directory...")
+    print("=" * 80)
     datasets = {
         "X_train": X_train,
         "X_test": X_test,
