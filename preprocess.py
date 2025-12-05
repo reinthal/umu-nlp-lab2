@@ -1,6 +1,5 @@
 import pickle
 from pathlib import Path
-from statistics import mean
 
 import nltk
 from nltk.corpus import stopwords
@@ -261,95 +260,129 @@ def main() -> None:
     print("=" * 80)
 
     # Test 1: Count vectorizer with full preprocessing (original behavior)
-    print(
-        "\n1. Count vectorizer with full preprocessing (stemming, stop words removal)"
-    )
-    vectorizer1 = TextVectorizer(
-        clean_stop_words=True,
-        include_stemming=True,
-        eliminate_non_letters=True,
-        convert_to_lowercase=True,
-        vectorizer_type="count",
-        ngram_type="unigram",
-    )
-    X_train_count = vectorizer1.fit_transform(X_train)
-    X_test_count = vectorizer1.transform(X_test)
-    print(f"Training shape: {X_train_count.shape}")
-    print(f"Test shape: {X_test_count.shape}")
-
-    # Test 2: TF-IDF vectorizer with bigrams
-    print("\n2. TF-IDF vectorizer with bigrams")
-    vectorizer2 = TextVectorizer(
-        clean_stop_words=True,
-        include_stemming=True,
-        eliminate_non_letters=True,
-        convert_to_lowercase=True,
-        vectorizer_type="tfidf",
-        ngram_type="bigram",
-    )
-    X_train_tfidf = vectorizer2.fit_transform(X_train)
-    X_test_tfidf = vectorizer2.transform(X_test)
-    print(f"Training shape: {X_train_tfidf.shape}")
-    print(f"Test shape: {X_test_tfidf.shape}")
-
-    # Test 3: Count vectorizer without stemming
-    print("\n3. Count vectorizer without stemming")
-    vectorizer3 = TextVectorizer(
+    print("\n1. Count vectorizer with stop words removed")
+    vec_count_clean_stop = TextVectorizer(
         clean_stop_words=True,
         include_stemming=False,
-        eliminate_non_letters=True,
-        convert_to_lowercase=True,
+        eliminate_non_letters=False,
+        convert_to_lowercase=False,
         vectorizer_type="count",
         ngram_type="unigram",
     )
-    X_train_no_stem = vectorizer3.fit_transform(X_train)
-    X_test_no_stem = vectorizer3.transform(X_test)
-    print(f"Training shape: {X_train_no_stem.shape}")
-    print(f"Test shape: {X_test_no_stem.shape}")
+    X_train_count_clean_stop = vec_count_clean_stop.fit_transform(X_train)
+    X_test_count_clean_stop = vec_count_clean_stop.transform(X_test)
+    print(f"Training shape: {X_train_count_clean_stop.shape}")
+    print(f"Test shape: {X_test_count_clean_stop.shape}")
 
-    # Test 4: Minimal preprocessing (no stop words removal, no stemming)
-    print("\n4. Minimal preprocessing (no stop words, no stemming)")
-    vectorizer4 = TextVectorizer(
+    print("\n" + "=" * 80)
+    print("2. TF-IDF vectorizer with stop words removed")
+
+    vec_tfidf_clean_stop = TextVectorizer(
+        clean_stop_words=True,
+        include_stemming=False,
+        eliminate_non_letters=False,
+        convert_to_lowercase=False,
+        vectorizer_type="tfidf",
+        ngram_type="unigram",
+    )
+    X_train_tfidf_clean_stop = vec_tfidf_clean_stop.fit_transform(X_train)
+    X_test_tfidf_clean_stop = vec_tfidf_clean_stop.transform(X_test)
+    print(f"Training shape: {X_train_tfidf_clean_stop.shape}")
+    print(f"Test shape: {X_test_tfidf_clean_stop.shape}")
+
+    print("\n" + "=" * 80)
+    print("3. Count vectorizer with stemming")
+
+    vec_count_stemming = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=True,
+        eliminate_non_letters=False,
+        convert_to_lowercase=False,
+        vectorizer_type="count",
+        ngram_type="unigram",
+    )
+    X_train_count_stemming = vec_count_stemming.fit_transform(X_train)
+    X_test_count_stemming = vec_count_stemming.transform(X_test)
+    print(f"Training shape: {X_train_count_stemming.shape}")
+    print(f"Test shape: {X_test_count_stemming.shape}")
+
+    print("\n" + "=" * 80)
+    print("4. TF-IDF vectorizer with stemming")
+
+    vec_tfidf_stemming = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=True,
+        eliminate_non_letters=False,
+        convert_to_lowercase=False,
+        vectorizer_type="tfidf",
+        ngram_type="unigram",
+    )
+    X_train_tfidf_stemming = vec_tfidf_stemming.fit_transform(X_train)
+    X_test_tfidf_stemming = vec_tfidf_stemming.transform(X_test)
+    print(f"Training shape: {X_train_tfidf_stemming.shape}")
+    print(f"Test shape: {X_test_tfidf_stemming.shape}")
+    print("\n" + "=" * 80)
+    print("5. Count vectorizer with eliminate non letters")
+
+    vec_count_non_letters = TextVectorizer(
         clean_stop_words=False,
         include_stemming=False,
         eliminate_non_letters=True,
+        convert_to_lowercase=False,
+        vectorizer_type="count",
+        ngram_type="unigram",
+    )
+    X_train_count_non_letters = vec_count_non_letters.fit_transform(X_train)
+    X_test_count_non_letters = vec_count_non_letters.transform(X_test)
+    print(f"Training shape: {X_train_count_non_letters.shape}")
+    print(f"Test shape: {X_test_count_non_letters.shape}")
+    print("\n" + "=" * 80)
+
+    print("6. TF-IDF vectorizer with eliminate non letters")
+
+    vec_tfidf_non_letters = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=False,
+        eliminate_non_letters=True,
+        convert_to_lowercase=False,
+        vectorizer_type="tfidf",
+        ngram_type="unigram",
+    )
+    X_train_tfidf_non_letters = vec_tfidf_non_letters.fit_transform(X_train)
+    X_test_tfidf_non_letters = vec_tfidf_non_letters.transform(X_test)
+    print(f"Training shape: {X_train_tfidf_non_letters.shape}")
+    print(f"Test shape: {X_test_tfidf_non_letters.shape}")
+
+    print("\n" + "=" * 80)
+    print("7. Count vectorizer with lowercase")
+
+    vec_count_lowercase = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=False,
+        eliminate_non_letters=False,
         convert_to_lowercase=True,
         vectorizer_type="count",
         ngram_type="unigram",
     )
-    X_train_minimal = vectorizer4.fit_transform(X_train)
-    X_test_minimal = vectorizer4.transform(X_test)
-    print(f"Training shape: {X_train_minimal.shape}")
-    print(f"Test shape: {X_test_minimal.shape}")
+    X_train_count_lowercase = vec_count_lowercase.fit_transform(X_train)
+    X_test_count_lowercase = vec_count_lowercase.transform(X_test)
+    print(f"Training shape: {X_train_count_lowercase.shape}")
+    print(f"Test shape: {X_test_count_lowercase.shape}")
 
-    # Compute mean document lengths for the first configuration
     print("\n" + "=" * 80)
-    print("Document length statistics (Configuration 1)")
-    print("=" * 80)
-    X_train_cleaned = [
-        vectorizer1.preprocess_document(doc)
-        for doc in tqdm(X_train, desc="Processing train for stats")
-    ]
-    X_test_cleaned = [
-        vectorizer1.preprocess_document(doc)
-        for doc in tqdm(X_test, desc="Processing test for stats")
-    ]
-
-    print(
-        f"Mean doc length before/after (Train) "
-        f"{mean([len(doc.split()) for doc in X_train]):.2f}, "
-        f"{mean([len(doc.split()) for doc in X_train_cleaned]):.2f}"
+    print("8. TF-IDF vectorizer with lowercase")
+    vec_tfidf_lowercase = TextVectorizer(
+        clean_stop_words=False,
+        include_stemming=False,
+        eliminate_non_letters=False,
+        convert_to_lowercase=True,
+        vectorizer_type="tfidf",
+        ngram_type="unigram",
     )
-    print(
-        f"Mean doc length before/after (Test) "
-        f"{mean([len(doc.split()) for doc in X_test]):.2f}, "
-        f"{mean([len(doc.split()) for doc in X_test_cleaned]):.2f}"
-    )
-
-    # Create data directory if it doesn't exist
-    data_dir = Path("./data")
-    data_dir.mkdir(exist_ok=True)
-
+    X_train_tfidf_lowercase = vec_tfidf_lowercase.fit_transform(X_train)
+    X_test_tfidf_lowercase = vec_tfidf_lowercase.transform(X_test)
+    print(f"Training shape: {X_train_tfidf_lowercase.shape}")
+    print(f"Test shape: {X_test_tfidf_lowercase.shape}")
     # Serialize datasets to disk
     print("\n" + "=" * 80)
     print("Serializing datasets to ./data directory...")
@@ -359,10 +392,26 @@ def main() -> None:
         "X_test": X_test,
         "y_train": y_train,
         "y_test": y_test,
-        "X_train_cleaned": X_train_cleaned,
-        "X_test_cleaned": X_test_cleaned,
+        "X_train_count_clean_stop": X_train_count_clean_stop,
+        "X_test_count_clean_stop": X_test_count_clean_stop,
+        "X_train_tfidf_clean_stop": X_train_tfidf_clean_stop,
+        "X_test_tfidf_clean_stop": X_test_tfidf_clean_stop,
+        "X_train_count_stemming": X_train_count_stemming,
+        "X_test_count_stemming": X_test_count_stemming,
+        "X_train_tfidf_stemming": X_train_tfidf_stemming,
+        "X_test_tfidf_stemming": X_test_tfidf_stemming,
+        "X_train_count_non_letters": X_train_count_non_letters,
+        "X_test_count_non_letters": X_test_count_non_letters,
+        "X_train_tfidf_non_letters": X_train_tfidf_non_letters,
+        "X_test_tfidf_non_letters": X_test_tfidf_non_letters,
+        "X_train_count_lowercase": X_train_count_lowercase,
+        "X_test_count_lowercase": X_test_count_lowercase,
+        "X_train_tfidf_lowercase": X_train_tfidf_lowercase,
+        "X_test_tfidf_lowercase": X_test_tfidf_lowercase,
     }
-
+    # Create data directory if it doesn't exist
+    data_dir = Path("./data")
+    data_dir.mkdir(exist_ok=True)
     for name, data in tqdm(datasets.items(), desc="Saving datasets"):
         with open(data_dir / f"{name}.pkl", "wb") as f:
             pickle.dump(data, f)
