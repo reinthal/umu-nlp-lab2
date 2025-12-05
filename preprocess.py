@@ -17,14 +17,17 @@ stop_words = set(stopwords.words("english"))
 ps = PorterStemmer()
 
 
-def clean_and_stem(doc):
+def clean_and_stem(doc, include_stemming: bool = True):
     tokens = word_tokenize(doc)
     new_tokens = []
     for token in tokens:
         token = token.lower()
         if token.isalpha() and token not in stop_words:
-            stemmed = ps.stem(token)
-            new_tokens.append(stemmed)
+            if include_stemming:
+                stemmed = ps.stem(token)
+                new_tokens.append(stemmed)
+            else:
+                new_tokens.append(token)
     return " ".join(new_tokens)
 
 
