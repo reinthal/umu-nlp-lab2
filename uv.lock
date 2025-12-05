@@ -2416,6 +2416,7 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "requests" },
     { name = "scikit-learn" },
+    { name = "tqdm" },
 ]
 
 [package.dev-dependencies]
@@ -2440,6 +2441,7 @@ requires-dist = [
     { name = "python-dotenv" },
     { name = "requests", specifier = ">=2.32.4" },
     { name = "scikit-learn", specifier = ">=1.7.2" },
+    { name = "tqdm", specifier = ">=4.67.1" },
 ]
 
 [package.metadata.requires-dev]

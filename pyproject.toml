@@ -12,6 +12,7 @@ dependencies = [
     "marimo>=0.18.2",
     "scikit-learn>=1.7.2",
     "nltk>=3.9.2",
+    "tqdm>=4.67.1",
 ]
 
 [dependency-groups]
