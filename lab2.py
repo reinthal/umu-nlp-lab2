@@ -11,12 +11,15 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import json
     import pickle
     from pathlib import Path
 
     import marimo as mo
     from sklearn.datasets import fetch_20newsgroups
     from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+    from sklearn.metrics import classification_report, f1_score
+    from tqdm import tqdm
 
     count_vectorizer = CountVectorizer(min_df=2, max_df=0.95)
     count_cleaned_vectorizer = CountVectorizer(min_df=2, max_df=0.95)
@@ -34,18 +37,12 @@ def _():
     # Load preprocessed datasets from disk
     data_dir = Path("./data")
 
-    with open(data_dir / "X_train.pkl", "rb") as f:
-        X_train = pickle.load(f)
-    with open(data_dir / "X_test.pkl", "rb") as f:
-        X_test = pickle.load(f)
-    with open(data_dir / "y_train.pkl", "rb") as f:
-        y_train = pickle.load(f)
-    with open(data_dir / "y_test.pkl", "rb") as f:
-        y_test = pickle.load(f)
-    with open(data_dir / "X_train_cleaned.pkl", "rb") as f:
-        X_train_cleaned = pickle.load(f)
-    with open(data_dir / "X_test_cleaned.pkl", "rb") as f:
-        X_test_cleaned = pickle.load(f)
+    with open(data_dir / "datasets.pkl", "rb") as f:
+        datasets = pickle.load(f)
+    X_train = datasets["X_train"]
+    y_train = datasets["y_train"]
+    X_test = datasets["X_test"]
+    y_test = datasets["y_test"]
 
     # Get number of unique categories
     num_categories = len(set(y_train) | set(y_test))
@@ -54,8 +51,8 @@ def _():
     mo.md(f"""
     **20 Newsgroups Dataset Loaded from Disk**
 
-    - Training samples: {len(X_train)} (cleaned: {len(X_train_cleaned)})
-    - Test samples: {len(X_test)} (cleaned: {len(X_test_cleaned)})
+    - Training samples: {len(X_train)})
+    - Test samples: {len(X_test)})
     - Number of categories: {num_categories}
 
     **Available datasets:**
@@ -64,24 +61,15 @@ def _():
     - `y_train`, `y_test`: Labels
     """)
     return (
-        X_test,
-        X_test_cleaned,
-        X_train,
-        X_train_cleaned,
-        count_cleaned_vectorizer,
-        count_vectorizer,
+        classification_report,
+        datasets,
+        f1_score,
         fetch_20newsgroups,
         get_count,
+        json,
         num_categories,
-        tfidf_cleaned_vectorizer,
-        tfidf_vectorizer,
+        tqdm,
     )
-
-
-@app.cell
-def _(ps):
-    ps.stem("bigger")
-    return
 
 
 @app.cell
@@ -107,33 +95,7 @@ def _():
                     new_tokens.append(token)
         return " ".join(new_tokens)
 
-    return clean_and_stem, ps
-
-
-@app.cell
-def _(
-    X_test,
-    X_test_cleaned,
-    X_train,
-    X_train_cleaned,
-    count_cleaned_vectorizer,
-    count_vectorizer,
-    tfidf_cleaned_vectorizer,
-    tfidf_vectorizer,
-):
-    X_train_count = count_vectorizer.fit_transform(X_train)
-    X_test_count = count_vectorizer.transform(X_test)
-
-    X_train_cleaned_count = count_cleaned_vectorizer.fit_transform(X_train_cleaned)
-    X_test_cleaned_count = count_cleaned_vectorizer.transform(X_test_cleaned)
-
-    X_train_tfidf = tfidf_vectorizer.fit_transform(X_train)
-    X_test_tfidf = tfidf_vectorizer.transform(X_test)
-
-    X_train_cleaned_tfidf = tfidf_cleaned_vectorizer.fit_transform(X_train_cleaned)
-    X_test_cleaned_tfidf = tfidf_cleaned_vectorizer.transform(X_test_cleaned)
-
-    return
+    return (clean_and_stem,)
 
 
 @app.cell
@@ -156,7 +118,6 @@ def _(newsgroups_train, num_categories):
     print(num_categories)
     for target in newsgroups_train["target_names"]:
         print(target)
-
     return
 
 
@@ -189,7 +150,175 @@ def _(clean_and_stem, get_count, newsgroups_train):
     print("preprocessed texts with bigrams. ")
     print(get_count(preprocessed_w_stemming, include_bigrams=True))
     print()
+    return
 
+
+@app.cell
+def _(datasets):
+    import copy
+
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.neural_network import MLPClassifier
+    from xgboost import XGBClassifier
+
+    classifiers = {
+        "logistic": LogisticRegression(
+            C=1.0, max_iter=1000, penalty="l2", solver="saga", n_jobs=-1
+        ),
+        "xgboost": XGBClassifier(
+            booster="gblinear",
+            objective="multi:softmax",  # or "multi:softprob" for probabilities
+            num_class=20,  # for 20 newsgroups
+            eta=0.1,
+            alpha=0.5,  # L1 regularization
+            n_estimators=20,
+            updater="coord_descent",
+            n_jobs=-1,
+            tree_method="hist",
+            device="cuda",
+            eval_metric="mlogloss",
+        ),
+        "mlp": MLPClassifier(
+            hidden_layer_sizes=(64,),
+            activation="relu",
+            solver="adam",
+            alpha=1e-4,
+            batch_size=128,
+            learning_rate="adaptive",
+            max_iter=30,
+            early_stopping=True,
+            n_iter_no_change=5,
+        ),
+    }
+    datasets["classifiers"] = {}
+    for _dataset_name in datasets["vectorized_datasets"].keys():
+        datasets["classifiers"][_dataset_name] = {}
+        for _clf_name in classifiers.keys():
+            datasets["classifiers"][_dataset_name][_clf_name] = {}
+    return MLPClassifier, XGBClassifier, classifiers, copy
+
+
+@app.cell
+def _(classifiers, copy, datasets, tqdm):
+    for _dataset_name, (X, y) in tqdm(datasets["vectorized_datasets"].items()):
+        for _clf_name, clf in classifiers.items():
+            if "train" in _dataset_name:
+                print(f" Training `{_clf_name}` on dataset `{_dataset_name}`")
+                this_clf = copy.deepcopy(clf)
+                this_clf.fit(X, y)
+                datasets["classifiers"][_dataset_name][_clf_name] = this_clf
+
+    return
+
+
+@app.cell
+def _(datasets, json):
+    with open("data/datasets-w-clfs.pkl", "wb") as fp:
+        json.dump(datasets, fp)
+    return
+
+
+app._unparsable_cell(
+    r"""
+    for dataset_name, (X, y) in tqdm(datasets[\"vectorized_datasets\"].items()):
+        for clf_name, clf in c
+        if \"test\" in dataset_name:
+            this_clf = datasets[\"classifiers\"][dataset_name][clf_name]
+            accuracy = this_clf.score(X, y)
+            print(f\" Classifier `{clf_name}` had accuracy: `{accuracy}` on dataset `{dataset_name}`\")
+    """,
+    name="_",
+)
+
+
+@app.cell
+def _(MLPClassifier, datasets):
+    # Fit MLP classifier on X_train_count_clean_stop dataset
+    X_train_count_clean_stop, y_train_data = datasets["vectorized_datasets"][
+        "X_train_count_clean_stop"
+    ]
+
+    mlp_classifier = MLPClassifier(
+        hidden_layer_sizes=(256,),
+        activation="relu",
+        solver="adam",
+        alpha=1e-4,
+        batch_size=128,
+        learning_rate="adaptive",
+        max_iter=30,
+        early_stopping=True,
+        n_iter_no_change=5,
+    )
+
+    print("Training MLP classifier on X_train_count_clean_stop dataset...")
+    mlp_classifier.fit(X_train_count_clean_stop, y_train_data)
+    print("Training completed!")
+    return X_train_count_clean_stop, mlp_classifier, y_train_data
+
+
+@app.cell
+def _(json, mlp_classifier):
+    with open("data/test-w-clfs.pkl", "wb") as fp:
+        json.dump(mlp_classifier, fp)
+    return
+
+
+@app.cell
+def _(XGBClassifier, X_train_count_clean_stop, y_train_data):
+    xgb_classifiers = XGBClassifier(
+        booster="gblinear",
+        objective="multi:softmax",  # or "multi:softprob" for probabilities
+        num_class=20,  # for 20 newsgroups
+        eta=0.1,
+        alpha=0.5,  # L1 regularization
+        n_estimators=200,
+        updater="coord_descent",
+        n_jobs=-1,
+        device="cuda",
+        tree_method="hist",
+        eval_metric="mlogloss",
+    )
+
+    xgb_classifiers.fit(X_train_count_clean_stop, y_train_data)
+    return
+
+
+@app.cell
+def _(
+    X_train_count_clean_stop,
+    classification_report,
+    datasets,
+    f1_score,
+    mlp_classifier,
+    y_train_data,
+):
+    # Evaluate on test set
+    X_test_count_clean_stop, y_test_data = datasets["vectorized_datasets"][
+        "X_test_count_clean_stop"
+    ]
+
+    test_accuracy = mlp_classifier.score(X_test_count_clean_stop, y_test_data)
+    train_accuracy = mlp_classifier.score(X_train_count_clean_stop, y_train_data)
+    print("\nMLP Classifier Results on X_train_count_clean_stop:")
+    print(f"Training Accuracy: {train_accuracy:.4f}")
+    print(f"Test Accuracy: {test_accuracy:.4f}")
+
+    # Using your MLP classifier from the code above
+    test_predictions = mlp_classifier.predict(X_test_count_clean_stop)
+
+    # Calculate different F1 scores
+    f1_macro = f1_score(y_test_data, test_predictions, average="macro")
+    f1_micro = f1_score(y_test_data, test_predictions, average="micro")
+    f1_weighted = f1_score(y_test_data, test_predictions, average="weighted")
+
+    print("\nF1 Score Results:")
+    print(f"Macro F1:     {f1_macro:.4f}")
+    print(f"Micro F1:     {f1_micro:.4f}")
+    print(f"Weighted F1:  {f1_weighted:.4f}")
+
+    # Get detailed report with all metrics
+    print("\nDetailed Classification Report:")
+    print(classification_report(y_test_data, test_predictions))
     return
 
 
