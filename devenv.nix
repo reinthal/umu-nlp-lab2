@@ -4,7 +4,31 @@
   inputs,
   ...
 }: {
-  packages = with pkgs; [git cmake zlib pre-commit curl wget age sops];
+  env.CUDA_PATH = "${pkgs.cudatoolkit}";
+  env.CUDA_HOME = "${pkgs.cudatoolkit}";
+  env.LD_LIBRARY_PATH = "${pkgs.cudatoolkit}/lib:${pkgs.cudatoolkit.lib}/lib:${pkgs.linuxPackages.nvidia_x11}/lib";
+  env.NVIDIA_VISIBLE_DEVICES = "all";
+  env.NVIDIA_DRIVER_CAPABILITIES = "compute,utility";
+
+  # https://devenv.sh/packages/
+  packages = with pkgs; [
+    git
+    cmake
+    zlib
+    pre-commit
+    curl
+    wget
+    age
+    sops
+    git
+    cudatoolkit
+    cudaPackages.cudnn
+    cudaPackages.libcutensor
+    cudaPackages.nccl
+    cudaPackages.cuda_nvcc
+    linuxPackages.nvidia_x11
+  ];
+
   dotenv.enable = true;
   languages.python = {
     enable = true;
@@ -19,7 +43,7 @@
     eval $@
     popd 1>/dev/null
   '';
-  
+
   scripts.updatekeys.exec = ''
     exec-from-repo-root sops updatekeys secrets.env
   '';
@@ -27,7 +51,7 @@
   scripts.editsecrets.exec = ''
     exec-from-repo-root sops secrets.env
   '';
-  
+
   scripts.run.exec = ''
     exec-from-repo-root uv run fastapi dev src/main.py --host 0.0.0.0 --port 8000 --reload
   '';
@@ -87,7 +111,7 @@
     echo -e "\033[32mPre-commit hooks installed successfully!\033[0m"
   '';
   scripts.reload.exec = "direnv allow";
-  
+
   enterShell = ''
     uv --version | grep --color=auto "${pkgs.uv.version}"
     python --version | grep --color=auto "${pkgs.python312.version}"
