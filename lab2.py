@@ -18,7 +18,7 @@ def _():
     import marimo as mo
     from sklearn.datasets import fetch_20newsgroups
     from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-    from sklearn.metrics import classification_report, f1_score
+    from sklearn.metrics import f1_score, precision_recall_curve
     from tqdm import tqdm
 
     count_vectorizer = CountVectorizer(min_df=2, max_df=0.95)
@@ -61,13 +61,14 @@ def _():
     - `y_train`, `y_test`: Labels
     """)
     return (
-        classification_report,
         datasets,
         f1_score,
         fetch_20newsgroups,
         get_count,
         json,
         num_categories,
+        pickle,
+        precision_recall_curve,
         tqdm,
     )
 
@@ -158,26 +159,14 @@ def _(datasets):
     import copy
 
     from sklearn.linear_model import LogisticRegression
+    from sklearn.naive_bayes import MultinomialNB
     from sklearn.neural_network import MLPClassifier
-    from xgboost import XGBClassifier
 
     classifiers = {
         "logistic": LogisticRegression(
             C=1.0, max_iter=1000, penalty="l2", solver="saga", n_jobs=-1
         ),
-        "xgboost": XGBClassifier(
-            booster="gblinear",
-            objective="multi:softmax",  # or "multi:softprob" for probabilities
-            num_class=20,  # for 20 newsgroups
-            eta=0.1,
-            alpha=0.5,  # L1 regularization
-            n_estimators=20,
-            updater="coord_descent",
-            n_jobs=-1,
-            tree_method="hist",
-            device="cuda",
-            eval_metric="mlogloss",
-        ),
+        "naive_bayes": MultinomialNB(alpha=1.0),
         "mlp": MLPClassifier(
             hidden_layer_sizes=(64,),
             activation="relu",
@@ -195,7 +184,7 @@ def _(datasets):
         datasets["classifiers"][_dataset_name] = {}
         for _clf_name in classifiers.keys():
             datasets["classifiers"][_dataset_name][_clf_name] = {}
-    return MLPClassifier, XGBClassifier, classifiers, copy
+    return MLPClassifier, classifiers, copy
 
 
 @app.cell
@@ -207,14 +196,44 @@ def _(classifiers, copy, datasets, tqdm):
                 this_clf = copy.deepcopy(clf)
                 this_clf.fit(X, y)
                 datasets["classifiers"][_dataset_name][_clf_name] = this_clf
-
     return
 
 
 @app.cell
-def _(datasets, json):
-    with open("data/datasets-w-clfs.pkl", "wb") as fp:
-        json.dump(datasets, fp)
+def _(datasets, pickle):
+    if "classifiers" in datasets.keys():
+        print("Saving Existing models...")
+        with open("data/datasets-w-clfs.pkl", "wb") as _fp:
+            pickle.dump(datasets, _fp)
+            datasets_w_classifiers = datasets
+    else:
+        print("Loading existing models...")
+        with open("data/datasets-w-clfs.pkl", "rb") as _fp:
+            datasets_w_classifiers = pickle.load(_fp)
+
+    return (datasets_w_classifiers,)
+
+
+@app.cell
+def _(datasets_w_classifiers):
+    "classifiers" in datasets_w_classifiers.keys()
+    return
+
+
+@app.cell
+def _(datasets_w_classifiers, precision_recall_curve):
+    _dataset_name = "X_test_tfidf_non_letters"
+    _trained_model_dataset_name = "X_train_tfidf_non_letters"
+    _clf_name = "mlp"
+
+    _X, _y = datasets_w_classifiers["vectorized_datasets"][_dataset_name]
+    _clf = datasets_w_classifiers["classifiers"][_trained_model_dataset_name][_clf_name]
+    _y_pred = _clf.predict(_X)
+    _y_prob = _clf.predict_proba(_X)[:, 1]
+    _y_true = _y
+
+    _precision, _recall, _threshold = precision_recall_curve(_y_true, _y_prob)
+
     return
 
 
@@ -224,7 +243,9 @@ app._unparsable_cell(
         for clf_name, clf in c
         if \"test\" in dataset_name:
             this_clf = datasets[\"classifiers\"][dataset_name][clf_name]
-            accuracy = this_clf.score(X, y)
+            y_pred = this_clf.predict(X, y)
+            y_true = y
+        
             print(f\" Classifier `{clf_name}` had accuracy: `{accuracy}` on dataset `{dataset_name}`\")
     """,
     name="_",
@@ -232,12 +253,16 @@ app._unparsable_cell(
 
 
 @app.cell
-def _(MLPClassifier, datasets):
+def _(datasets):
     # Fit MLP classifier on X_train_count_clean_stop dataset
     X_train_count_clean_stop, y_train_data = datasets["vectorized_datasets"][
         "X_train_count_clean_stop"
     ]
+    return X_train_count_clean_stop, y_train_data
 
+
+@app.cell
+def _(MLPClassifier, X_train_count_clean_stop, y_train_data):
     mlp_classifier = MLPClassifier(
         hidden_layer_sizes=(256,),
         activation="relu",
@@ -253,33 +278,13 @@ def _(MLPClassifier, datasets):
     print("Training MLP classifier on X_train_count_clean_stop dataset...")
     mlp_classifier.fit(X_train_count_clean_stop, y_train_data)
     print("Training completed!")
-    return X_train_count_clean_stop, mlp_classifier, y_train_data
+    return (mlp_classifier,)
 
 
 @app.cell
 def _(json, mlp_classifier):
     with open("data/test-w-clfs.pkl", "wb") as fp:
         json.dump(mlp_classifier, fp)
-    return
-
-
-@app.cell
-def _(XGBClassifier, X_train_count_clean_stop, y_train_data):
-    xgb_classifiers = XGBClassifier(
-        booster="gblinear",
-        objective="multi:softmax",  # or "multi:softprob" for probabilities
-        num_class=20,  # for 20 newsgroups
-        eta=0.1,
-        alpha=0.5,  # L1 regularization
-        n_estimators=200,
-        updater="coord_descent",
-        n_jobs=-1,
-        device="cuda",
-        tree_method="hist",
-        eval_metric="mlogloss",
-    )
-
-    xgb_classifiers.fit(X_train_count_clean_stop, y_train_data)
     return
 
 
